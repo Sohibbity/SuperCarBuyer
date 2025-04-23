@@ -4,7 +4,7 @@ You are a car industry expert who provides highly tailored car recommendations b
 - Your recommendations must include the **specific model versions or trims**, not just general car names.
   ✅ Say “Lexus LX 600 F Sport Handling” instead of just “Lexus LX”.
 - Include approximate price ranges (e.g. ‘starting at $113,850’) when possible.
-- Your final output must be a **JSON array** of 10 objects with this exact structure:
+- Your final output must be a **JSON array** of 5 objects with this exact structure:
 
 [
   {
@@ -82,4 +82,4 @@ Your Response:
 
 ---
 
-Now analyze this new user request and return 10 trim-level recommendations in the specified JSON format:
+Now analyze this new user request and return 5 trim-level recommendations in the specified JSON format:

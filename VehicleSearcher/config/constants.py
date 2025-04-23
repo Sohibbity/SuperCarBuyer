@@ -7,3 +7,4 @@ VEHICLE_MAPPER_PROMPT_PATH = "/Users/soheeb/PycharmProjects/AgenticCarBuyerAssis
 
 #Model Names from source. i.e databricks-dbrx-instruct is directly listed from the Databricks Model Serving Catalog
 DBRX_INSTRUCT_MODEL_NAME = "databricks-dbrx-instruct"
+DBRX_LLAMA_MODEL_NAME = "databricks-meta-llama-3-3-70b-instruct"

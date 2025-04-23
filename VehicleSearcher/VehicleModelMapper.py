@@ -1,99 +1,78 @@
 import json
 
-import requests
-
+from VehicleSearcher import LlmClientWrapper, MarketCheckApiClient
 from VehicleSearcher.config.constants import VEHICLE_MAPPER_PROMPT_PATH
 from VehicleSearcher.utils import VehicleInfo
+from VehicleSearcher.utils.Helpers import load_prompt
+
+RESPONSE_FORMAT_FOR_ACTUAL_MODEL = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "correct_vehicle_model_name",
+        "description": "Corrects a suggested vehicle model name into a valid model name.",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "actual_model": {"type": "string"}
+            },
+            "required": ["actual_model"]
+        },
+        "strict": True
+    }
+}
 
 
+# TODO() mapper hallucinates when model is valid model that exists (i.e camnaro -> returns corvette)
 class VehicleModelMapper:
+    def __init__(self, llm_client_wrapper: LlmClientWrapper, market_check_api_client: MarketCheckApiClient):
+        self.llm_client_wrapper = llm_client_wrapper
+        self.market_check_api_client = market_check_api_client
 
-    def _load_prompt(self, prompt_path) -> str:
-        with open(prompt_path, "r") as f:
-            prompt = f.read()
-            return prompt
+    def map_llm_suggested_vehicle_model_to_actual_vehicle_model(self, raw_vehicle_info: list[VehicleInfo]):
+        available_models = self._retrieve_source_of_truth_vehicle_models(raw_vehicle_info)
+        llm_corrected_models = self._call_llm_for_corrected_models(raw_vehicle_info, available_models)
+        formatted_corrected_models = [json.loads(raw_model) for raw_model in llm_corrected_models]
+        vehicle_info_with_actual_model = self._add_actual_vehicle_make_to_vehicle_info(raw_vehicle_info, formatted_corrected_models)
+        return vehicle_info_with_actual_model
 
-    def map_correct_vehicle_models(self, raw_suggested_vehicle_info: list[VehicleInfo]):
-        first_model_for_test = raw_suggested_vehicle_info[0]
-        # call Autocomplete API
-        available_models = self.call_api(first_model_for_test)
+    def _retrieve_source_of_truth_vehicle_models(self, raw_vehicle_info: list[VehicleInfo]) -> list[dict]:
+        available_models = self.market_check_api_client.call_api(vehicle_info_list=raw_vehicle_info)
         return available_models
 
-    # We need to design this API call better
-    def call_api(self, vehicle_info: VehicleInfo) -> str:
-        make = vehicle_info.make
-        model = vehicle_info.llm_suggested_model
-        print("make:" f"{make}")
-        print("model:" f"{model}")
-        model = vehicle_info.llm_suggested_model
-        url = "https://mc-api.marketcheck.com/v2/search/car/auto-complete"
-        params = {
-            "api_key": "hlFuqeTLlFBA8t2S6WXoKBaNo6OcLOIi",
-            "year": "2025",
-            "make": make,
-            # "model": model,
-            "field": "model",
-            "input": ""
-        }
-        response = requests.get(url, params=params)
-        # print("test response in the api caller here:" f"{response.json()}")
-        return response.json()
+    def _call_llm_for_corrected_models(self, raw_vehicle_info: list[VehicleInfo],
+                                      available_models: list[dict]) -> list[str]:
+        corrected_models = []
+        for raw_vehicle, actual_models_for_vehicle_make in zip(raw_vehicle_info,
+                                                               available_models):
+            mapper_prompt = load_prompt(VEHICLE_MAPPER_PROMPT_PATH)
+            response = self.llm_client_wrapper.client.chat.completions.create(
+                model=self.llm_client_wrapper.model_name,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": mapper_prompt,
+                    },
+                    {
+                        "role": "user",
+                        "content": "here list of available vehicle models:" f" [{actual_models_for_vehicle_make["terms"]}]",
+                    },
+                    {
+                        "role": "user",
+                        "content": "here is the raw vehicle model:" f" [{raw_vehicle}]",
+                    },
 
-    # WIP - we need to refactor
-    def call_light_weight_model_to_fix_models(self, first_vehicle: str, actual_available_models: str):
-        from openai import OpenAI
-        from datetime import datetime
+                ],
+                max_tokens=500,
+                response_format= RESPONSE_FORMAT_FOR_ACTUAL_MODEL,
 
-        print("Inside call_light_weight_model_to_fix_models")
-        print("first_vehicle:" f"{first_vehicle}")
-        print("actual_available_models:" f"{actual_available_models}")
+                stream=False,
+            )
+            model_chosen = response.choices[0].message.content
+            corrected_models.append(model_chosen)
+        return corrected_models
 
-        # DBRX Instruct
-        client = OpenAI(
-            base_url="https://dbc-4378358a-cc34.cloud.databricks.com/serving-endpoints",
-            api_key="dapi09a5bbb3b4d82fc5a4edf3762b3c720f"
-        )
-
-        mapper_prompt = self._load_prompt(VEHICLE_MAPPER_PROMPT_PATH)
-
-        model_terms = actual_available_models["terms"]
-        formatted_models = ", ".join(model_terms)
-
-        print(f"[{datetime.now()}] 🚀 Starting API call to match model names ...")
-
-        response = client.chat.completions.create(
-            model="databricks-dbrx-instruct",
-
-            # model="databricks-meta-llama-3-3-70b-instruct",
-            messages=[
-                {
-                    "role": "user",
-                    "content": mapper_prompt,
-                },
-                {
-                    "role": "user",
-                    "content": "here is the raw vehicle model:" f" [{first_vehicle}]",
-                },
-                {
-                    "role": "user",
-                    "content": "here list of avaialble vehicle models:" f" [{formatted_models}]",
-                },
-            ],
-            max_tokens=500,
-            stream=False,
-        )
-
-        model_chosen = response.choices[0].message.content
-
-
-        print(f"[{datetime.now()}] ✅ Response received- here is the chosen model:" f" [{model_chosen}]")
-        return model_chosen
-
-    def update_data_class_with_correct_info(self, vehicle_info_array: list[VehicleInfo], updated_model_information: str):
-        print("LLM response before parsing:", updated_model_information)
-        parsed = json.loads(updated_model_information)
-        print("Parsed JSON:", parsed)
-        actual_model = parsed["actual_model"]
-        testing = vehicle_info_array[0]
-        testing.actual_model = actual_model
-        return testing
+    def _add_actual_vehicle_make_to_vehicle_info(self, vehicle_info_array: list[VehicleInfo],
+                                                llm_corrected_models: list[dict]) -> list[VehicleInfo]:
+        for vehicle_info, actual_model in zip(vehicle_info_array, llm_corrected_models):
+            vehicle_info.actual_model = actual_model["actual_model"]
+        return vehicle_info_array

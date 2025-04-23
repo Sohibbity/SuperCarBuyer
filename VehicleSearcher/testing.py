@@ -1,35 +1,39 @@
 import json
 
-from VehicleSearcher.VehicleSuggester import VehicleSuggester
+from VehicleSearcher.LlmClientWrapper import LlmClientWrapper
+from VehicleSearcher.MarketCheckApiClient import MarketCheckApiClient
 from VehicleSearcher.VehicleModelMapper import VehicleModelMapper
-from VehicleSearcher.config.constants import DBRX_INSTRUCT_MODEL_NAME
-from VehicleSearcher.utils.VehicleInformationDeserializer import VehicleInformationDeserializer
+from VehicleSearcher.VehicleSuggester import VehicleSuggester
+from VehicleSearcher.config.constants import DBRX_INSTRUCT_MODEL_NAME, DBRX_LLAMA_MODEL_NAME
+from VehicleSearcher.utils import VehicleInfo
+from VehicleSearcher.utils.VehicleInformationMapper import VehicleInformationMapper
 
-vehicle_suggester_test = VehicleSuggester(
-    endpoint_api_key="dapi09a5bbb3b4d82fc5a4edf3762b3c720f",
-    llm_endpoint="https://dbc-4378358a-cc34.cloud.databricks.com/serving-endpoints",
-    model_name=DBRX_INSTRUCT_MODEL_NAME
-)
+dbrx_llm_client_wrapper = LlmClientWrapper(endpoint_api_key="dapi09a5bbb3b4d82fc5a4edf3762b3c720f",
+                                           llm_endpoint="https://dbc-4378358a-cc34.cloud.databricks.com/serving-endpoints",
+                                           model_name=DBRX_INSTRUCT_MODEL_NAME)
+
+
+vehicle_suggester_test = VehicleSuggester(llm_client_wrapper=dbrx_llm_client_wrapper)
+
+llama_llm_client_wrapper = LlmClientWrapper(endpoint_api_key="dapi09a5bbb3b4d82fc5a4edf3762b3c720f",
+                                           llm_endpoint="https://dbc-4378358a-cc34.cloud.databricks.com/serving-endpoints",
+                                           model_name=DBRX_LLAMA_MODEL_NAME)
+
+
+
+
 
 response = vehicle_suggester_test.call_llm_for_vehicle_recommendations()
 print(response)
 
-vehicle_info_deserializer = VehicleInformationDeserializer()
+vehicle_info_mapper = VehicleInformationMapper()
 
-parsed_response = json.loads(response)
-print("parsed_response:" f"{parsed_response}")
-vehicle_info_objects = vehicle_info_deserializer.deserializeVehicleInformationArray(parsed_response)
+vehicle_info_objects: list[VehicleInfo] = vehicle_info_mapper.deserializeAndMapToVehicleInfo(response)
 print(vehicle_info_objects)
 
 print("BEGINNING THE MAPPER LOGIC")
-mapper = VehicleModelMapper()
-models_associated_with_first_car = mapper.map_correct_vehicle_models(vehicle_info_objects)
-print("first vehicle:" f"[{models_associated_with_first_car}]")
-first_vehicle = vehicle_info_objects[0].llm_suggested_model
-# ------------------------------- Begin Updating Model Calls -------------------------------
-llm_call_returning_updated_info = mapper.call_light_weight_model_to_fix_models(first_vehicle,
-                                                                               models_associated_with_first_car)
-vehicle_model_with_updated_info_in_class = mapper.update_data_class_with_correct_info(vehicle_info_objects,
-                                                                                      llm_call_returning_updated_info)
-print("BELOW SHOULD BE THE DATA INFO CLASS WITH THE ACTUAL MODEL INFO PRESENT")
-print(vehicle_model_with_updated_info_in_class)
+market_check_client = MarketCheckApiClient(endpoint="https://mc-api.marketcheck.com/v2/search/car/auto-complete")
+
+mapper = VehicleModelMapper(llm_client_wrapper=llama_llm_client_wrapper, market_check_api_client=market_check_client)
+mapped_models = mapper.map_llm_suggested_vehicle_model_to_actual_vehicle_model(raw_vehicle_info=vehicle_info_objects)
+print("final updated mapped models here:" f"{mapped_models}")
