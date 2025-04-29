@@ -1,9 +1,10 @@
 import json
 
-from VehicleSearcher import LlmClientWrapper, MarketCheckApiClient
-from VehicleSearcher.config.constants import VEHICLE_MAPPER_PROMPT_PATH
-from VehicleSearcher.models import VehicleInfo
-from VehicleSearcher.utils.Helpers import load_prompt
+from VehicleDataProvider.MarketCheckClient import MarketCheckClient
+from VehicleRecommender import LlmClientWrapper
+from VehicleRecommender.config.constants import VEHICLE_MAPPER_PROMPT_PATH
+from VehicleRecommender.models import VehicleInfo
+from VehicleRecommender.utils.Helpers import load_prompt
 
 RESPONSE_FORMAT_FOR_ACTUAL_MODEL = {
     "type": "json_schema",
@@ -20,15 +21,13 @@ RESPONSE_FORMAT_FOR_ACTUAL_MODEL = {
         "strict": True
     }
 }
-
-
-# TODO() mapper hallucinates when model is valid model that exists (i.e camnaro -> returns corvette)
+# TODO() there is likely a better way to map instead of relying on array indexing
 class VehicleModelMapper:
-    def __init__(self, llm_client_wrapper: LlmClientWrapper, market_check_api_client: MarketCheckApiClient):
+    def __init__(self, llm_client_wrapper: LlmClientWrapper, market_check_client: MarketCheckClient):
         self.llm_client_wrapper = llm_client_wrapper
-        self.market_check_api_client = market_check_api_client
+        self.market_check_client = market_check_client
 
-    def map_llm_suggested_vehicle_model_to_actual_vehicle_model(self, raw_vehicle_info: list[VehicleInfo]):
+    def map_llm_suggested_vehicle_model_to_actual_vehicle_model(self, raw_vehicle_info: list[VehicleInfo]) -> list[VehicleInfo]:
         available_models = self._retrieve_source_of_truth_vehicle_models(raw_vehicle_info)
         llm_corrected_models = self._call_llm_for_corrected_models(raw_vehicle_info, available_models)
         formatted_corrected_models = [json.loads(raw_model) for raw_model in llm_corrected_models]
@@ -36,7 +35,7 @@ class VehicleModelMapper:
         return vehicle_info_with_actual_model
 
     def _retrieve_source_of_truth_vehicle_models(self, raw_vehicle_info: list[VehicleInfo]) -> list[dict]:
-        available_models = self.market_check_api_client.call_api(vehicle_info_list=raw_vehicle_info)
+        available_models = self.market_check_client.retrieve_accurate_vehicle_model_information(vehicle_info_list = raw_vehicle_info)
         return available_models
 
     def _call_llm_for_corrected_models(self, raw_vehicle_info: list[VehicleInfo],

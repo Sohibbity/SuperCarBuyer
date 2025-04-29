@@ -22,6 +22,7 @@ class VehicleInfo(BaseModel):
     make: str
     llm_suggested_model: str
     estimated_price: float
+    # Todo() Description should NOT be included at the initial search since models are subject to change after the mapper call
     description: str
     actual_model: Optional[str] = None
 

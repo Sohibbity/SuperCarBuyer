@@ -3,10 +3,10 @@
 # Output of the response should be compatible with the Market Check API
 from datetime import datetime
 
-from VehicleSearcher import LlmClientWrapper
-from VehicleSearcher.config.constants import VEHICLE_BASE_PROMPT_PATH, USER_TEMP_PROMPT_PATH
-from VehicleSearcher.models import VehicleInfo
-from VehicleSearcher.utils.Helpers import load_prompt
+from VehicleRecommender import LlmClientWrapper
+from VehicleRecommender.config.constants import VEHICLE_BASE_PROMPT_PATH, USER_TEMP_PROMPT_PATH
+from VehicleRecommender.models import VehicleInfo
+from VehicleRecommender.utils.Helpers import load_prompt
 
 
 # VehicleSuggester is responsible for querying an LLM with structured prompts
@@ -30,8 +30,8 @@ class VehicleSuggester:
     def call_llm_for_vehicle_recommendations(self) -> str:
 
         print("Starting API Call" f"[{datetime.now()}]")
-        #TODO() rename these prompts to be more descriptive of what they actually are
         #TODO() can wrap the chat.completions.craeate API in our own readable function with enums
+        #TODO() only recommends vehicles that are NEW AND for the current model year
         base_prompt = load_prompt(VEHICLE_BASE_PROMPT_PATH)
         user_prompt = load_prompt(USER_TEMP_PROMPT_PATH)
         response = self.llm_client_wrapper.client.chat.completions.create(
