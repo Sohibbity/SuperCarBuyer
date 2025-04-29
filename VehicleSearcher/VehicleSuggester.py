@@ -1,12 +1,11 @@
 # This class will be responsible for calling the LLM initially
 # and recommending 10 (for now) cars.
 # Output of the response should be compatible with the Market Check API
-from openai import OpenAI
 from datetime import datetime
 
 from VehicleSearcher import LlmClientWrapper
 from VehicleSearcher.config.constants import VEHICLE_BASE_PROMPT_PATH, USER_TEMP_PROMPT_PATH
-from VehicleSearcher.utils import VehicleInfo
+from VehicleSearcher.models import VehicleInfo
 from VehicleSearcher.utils.Helpers import load_prompt
 
 

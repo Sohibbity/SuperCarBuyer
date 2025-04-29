@@ -1,12 +1,9 @@
-import json
-
 from VehicleSearcher.LlmClientWrapper import LlmClientWrapper
 from VehicleSearcher.MarketCheckApiClient import MarketCheckApiClient
 from VehicleSearcher.VehicleModelMapper import VehicleModelMapper
 from VehicleSearcher.VehicleSuggester import VehicleSuggester
 from VehicleSearcher.config.constants import DBRX_INSTRUCT_MODEL_NAME, DBRX_LLAMA_MODEL_NAME
-from VehicleSearcher.utils import VehicleInfo
-from VehicleSearcher.utils.VehicleInformationMapper import VehicleInformationMapper
+from VehicleSearcher.models import VehicleInfo
 
 dbrx_llm_client_wrapper = LlmClientWrapper(endpoint_api_key="dapi09a5bbb3b4d82fc5a4edf3762b3c720f",
                                            llm_endpoint="https://dbc-4378358a-cc34.cloud.databricks.com/serving-endpoints",
@@ -26,9 +23,8 @@ llama_llm_client_wrapper = LlmClientWrapper(endpoint_api_key="dapi09a5bbb3b4d82f
 response = vehicle_suggester_test.call_llm_for_vehicle_recommendations()
 print(response)
 
-vehicle_info_mapper = VehicleInformationMapper()
 
-vehicle_info_objects: list[VehicleInfo] = vehicle_info_mapper.deserializeAndMapToVehicleInfo(response)
+vehicle_info_objects: list[VehicleInfo] = VehicleInfo.VehicleInfo.deserialize_and_map_to_vehicle_info(response)
 print(vehicle_info_objects)
 
 print("BEGINNING THE MAPPER LOGIC")

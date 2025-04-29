@@ -1,3 +1,4 @@
+import json
 from typing import Optional
 
 from pydantic import BaseModel
@@ -23,7 +24,6 @@ class VehicleInfo(BaseModel):
     estimated_price: float
     description: str
     actual_model: Optional[str] = None
-    actual_trim: Optional[str] = None
 
     class Config:
         frozen = False  # Makes it immutable (like @dataclass(frozen=True)) set to false until we introduce threading & deep copies
@@ -44,3 +44,11 @@ class VehicleInfo(BaseModel):
                 "strict": True
             }
         }
+    @staticmethod
+    def deserialize_and_map_to_vehicle_info(serialized_vehicle_info_list: str) -> list["VehicleInfo"]:
+        """
+        Deserialize a JSON array string returned by the LLM
+        into a list of VehicleInfo objects.
+        """
+        deserialized_vehicle_info: list[dict] = json.loads(serialized_vehicle_info_list)
+        return [VehicleInfo(**vehicle) for vehicle in deserialized_vehicle_info]

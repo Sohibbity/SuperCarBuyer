@@ -1,6 +1,6 @@
 import requests
 
-from VehicleSearcher.utils import VehicleInfo
+from VehicleSearcher.models import VehicleInfo
 
 
 class MarketCheckApiClient:
@@ -17,7 +17,8 @@ class MarketCheckApiClient:
             print("model:" f"{model}")
             url = self.endpoint
             params = {
-                "api_key": "hlFuqeTLlFBA8t2S6WXoKBaNo6OcLOIi",
+                # "api_key": "hlFuqeTLlFBA8t2S6WXoKBaNo6OcLOIi",  for soheebyw@gmail.com Limit exceeded
+                "api_key": "G3dpTeCJ6U9IHv1vUztiw8lh860vbA8v", # for soheebyw@icloud.com
                 "year": "2025",
                 "make": make,
                 # "model": model,

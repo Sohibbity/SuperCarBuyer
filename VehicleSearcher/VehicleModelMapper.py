@@ -2,7 +2,7 @@ import json
 
 from VehicleSearcher import LlmClientWrapper, MarketCheckApiClient
 from VehicleSearcher.config.constants import VEHICLE_MAPPER_PROMPT_PATH
-from VehicleSearcher.utils import VehicleInfo
+from VehicleSearcher.models import VehicleInfo
 from VehicleSearcher.utils.Helpers import load_prompt
 
 RESPONSE_FORMAT_FOR_ACTUAL_MODEL = {
@@ -40,7 +40,7 @@ class VehicleModelMapper:
         return available_models
 
     def _call_llm_for_corrected_models(self, raw_vehicle_info: list[VehicleInfo],
-                                      available_models: list[dict]) -> list[str]:
+                                       available_models: list[dict]) -> list[str]:
         corrected_models = []
         for raw_vehicle, actual_models_for_vehicle_make in zip(raw_vehicle_info,
                                                                available_models):
@@ -72,7 +72,7 @@ class VehicleModelMapper:
         return corrected_models
 
     def _add_actual_vehicle_make_to_vehicle_info(self, vehicle_info_array: list[VehicleInfo],
-                                                llm_corrected_models: list[dict]) -> list[VehicleInfo]:
+                                                 llm_corrected_models: list[dict]) -> list[VehicleInfo]:
         for vehicle_info, actual_model in zip(vehicle_info_array, llm_corrected_models):
             vehicle_info.actual_model = actual_model["actual_model"]
         return vehicle_info_array
