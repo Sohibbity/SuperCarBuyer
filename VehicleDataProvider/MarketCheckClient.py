@@ -8,18 +8,19 @@ from models import VehicleInfo
 # Leaving Debug prints here
 # TODO() implement logging
 # TODO() move this out into its own package
+
 class MarketCheckClient:
     def __init__(self):
         pass
-
-    def retrieve_vehicle_search_listings(self, vehicle_info: VehicleInfo) -> dict:
+    # Todo() This should be user driven, but for right now we're hardcoding
+    def retrieve_vehicle_listings(self, vehicle_info: VehicleInfo) -> dict:
         search_params = {
             PARAM_MAKE: vehicle_info.make,
             PARAM_MODEL: vehicle_info.actual_model,
             PARAM_ZIP: 48187,
             PARAM_RADIUS: 99,
             PARAM_START: 0,
-            PARAM_ROWS: 3,
+            PARAM_ROWS: 50,
         }
         response = self._call_api(VEHICLE_LISTING_ENDPOINT, params=search_params)
         return response

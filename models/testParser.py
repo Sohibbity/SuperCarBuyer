@@ -3,16 +3,31 @@ from models.DealerInfo import DealerInfo
 from models.VehicleListing import VehicleListing
 
 
+from models.BuildInfo import BuildInfo
+from models.DealerInfo import DealerInfo
+from models.VehicleListing import VehicleListing
+
+
 class TestParser:
     def flatten_all_marketcheck_results(self, data: dict) -> list[VehicleListing]:
         all_vehicles_listings = []
+        failed_count = 0
+        total_input = sum(len(response.get("listings", [])) for response in data.values())
+
         for (make, model), response in data.items():
             for listing in response.get("listings", []):
                 try:
                     vehicle_listing = self.map_raw_listing_to_vehicle(listing)
                     all_vehicles_listings.append(vehicle_listing)
                 except Exception as e:
-                    print(f"Failed to parse listing for {make} {model}: {e}")
+                    failed_count += 1
+                    listing_id = listing.get("id", "UNKNOWN_ID")
+                    print(f"❌ Failed to parse listing for {make} {model} (ID: {listing_id}): {e}")
+
+        print(f"\n✅ Total listings input: {total_input}")
+        print(f"✅ Successfully parsed listings: {len(all_vehicles_listings)}")
+        print(f"⚠️ Listings dropped due to exception: {failed_count}\n")
+
         return all_vehicles_listings
 
     def map_raw_listing_to_vehicle(self, listing: dict) -> VehicleListing:
