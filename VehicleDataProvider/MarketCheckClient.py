@@ -2,7 +2,7 @@ import requests
 
 from VehicleDataProvider.Constants import AUTOCOMPLETE_ENDPOINT, API_KEY_TWO, VEHICLE_LISTING_ENDPOINT, PARAM_MAKE, \
     PARAM_MODEL, PARAM_ZIP, PARAM_RADIUS, PARAM_START, PARAM_ROWS, PARAM_FIELD, PARAM_INPUT, PARAM_API_KEY, PARAM_YEAR
-from VehicleRecommender.models import VehicleInfo
+from models import VehicleInfo
 
 
 # Leaving Debug prints here
@@ -19,7 +19,7 @@ class MarketCheckClient:
             PARAM_ZIP: 48187,
             PARAM_RADIUS: 99,
             PARAM_START: 0,
-            PARAM_ROWS: 1,
+            PARAM_ROWS: 3,
         }
         response = self._call_api(VEHICLE_LISTING_ENDPOINT, params=search_params)
         return response

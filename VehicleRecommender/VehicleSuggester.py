@@ -5,8 +5,8 @@ from datetime import datetime
 
 from VehicleRecommender import LlmClientWrapper
 from VehicleRecommender.config.constants import VEHICLE_BASE_PROMPT_PATH, USER_TEMP_PROMPT_PATH
-from VehicleRecommender.models import VehicleInfo
-from VehicleRecommender.utils.Helpers import load_prompt
+from models import VehicleInfo
+from utils.Helpers import load_prompt
 
 
 # VehicleSuggester is responsible for querying an LLM with structured prompts
