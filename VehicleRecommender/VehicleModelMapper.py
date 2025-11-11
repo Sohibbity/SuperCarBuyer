@@ -1,6 +1,7 @@
 import json
 import logging
 
+from ClientFactory import ClientFactory
 from Enums.Enums import LLMMessageRole
 from VehicleDataProvider.MarketCheckClient import MarketCheckClient
 from VehicleRecommender import LlmClientWrapper
@@ -47,10 +48,9 @@ class VehicleModelMapper:
         }
     }
 
-    def __init__(self, llm_client_wrapper: LlmClientWrapper, market_check_client: MarketCheckClient):
-        self.llm_client_wrapper = llm_client_wrapper
-        self.market_check_client = market_check_client
+    def __init__(self, client_factory: ClientFactory):
         self.mapper_prompt = load_prompt(VEHICLE_MAPPER_PROMPT_PATH)
+        self.client_factory = client_factory
 
     def map_llm_suggested_vehicle_model_to_canonical_vehicle_model(self, raw_vehicle_info: list[VehicleInfo]) -> list[
         VehicleInfo]:
@@ -76,7 +76,7 @@ class VehicleModelMapper:
         return vehicle_info_with_actual_model
 
     def _retrieve_canonical_vehicle_models(self, raw_vehicle_info: list[VehicleInfo]) -> list[dict]:
-        available_models = self.market_check_client.retrieve_accurate_vehicle_model_information(
+        available_models = self.client_factory.market_check_client.retrieve_accurate_vehicle_model_information(
             vehicle_info_list=raw_vehicle_info)
         return available_models
 
@@ -86,8 +86,8 @@ class VehicleModelMapper:
         corrected_models = []
         for raw_vehicle, actual_models_for_vehicle_make in zip(raw_vehicle_info, available_models):
             try:
-                response = self.llm_client_wrapper.client.chat.completions.create(
-                    model=self.llm_client_wrapper.model_name,
+                response = self.client_factory.llm_client_wrapper.client.chat.completions.create(
+                    model=self.client_factory.llm_client_wrapper.model_name,
                     messages=[
                         {
                             "role": LLMMessageRole.SYSTEM.value,

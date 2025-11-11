@@ -10,13 +10,13 @@ Pipeline:
 """
 import asyncio
 import logging
-import os
 from datetime import datetime
 
 from dotenv import load_dotenv
 
+from ClientFactory.ClientFactory import ClientFactory
 from Models.VehicleSalesListingParser import VehicleSalesListingParser
-from UserInputHandler import UserInputHandler, SearchParameters
+from UserInputHandler import UserInputHandler
 from Utils.Helpers import log_stage
 from VehicleRecommender.VehicleSuggester import VehicleSuggester
 from VehicleRecommender.LlmClientWrapper import LlmClientWrapper
@@ -32,9 +32,8 @@ load_dotenv()
 
 # Configure logging
 configure_logging(level=logging.INFO)
+
 logger = logging.getLogger(__name__)
-
-
 async def main():
     """Main entry point for car search assistant."""
     try:
@@ -43,18 +42,19 @@ async def main():
         input_handler = UserInputHandler()
         search_params = input_handler.collect_search_parameters()
 
-        # Step 2: Initialize LLM client
-        llm_client = LlmClientWrapper(
-            endpoint_api_key=os.getenv("LLM_API_KEY"),
-            llm_endpoint=os.getenv("LLM_ENDPOINT"),
-            model_name=os.getenv("LLM_MODEL_NAME"),
-        )
+        # Client Initialization
+        client_factory = ClientFactory()
+
+        vehicle_suggester = VehicleSuggester(client_factory = client_factory)
+        vehicle_sales_retriever = VehicleListingRetriever(client_factory = client_factory)
+        vehicle_mapper = VehicleModelMapper(client_factory = client_factory)
 
         # Step 3: Get vehicle recommendations from LLM
         logger.info("🤖 Generating vehicle recommendations...")
-        vehicle_suggester = VehicleSuggester(llm_client)
+
         start_time_vehicle_suggestions = datetime.now()
         raw_recommendations = vehicle_suggester.call_llm_for_vehicle_recommendations(search_params.car_preference)
+
         log_stage("LLM Vehicle Suggestions", start_time=start_time_vehicle_suggestions)
         vehicle_recommendations = VehicleInfo.deserialize_and_map_to_vehicle_info(
             raw_recommendations
@@ -65,8 +65,6 @@ async def main():
 
         # Step 4: Map LLM suggestions to canonical models
         logger.info("🔍 Validating models against inventory...")
-        market_check_client = MarketCheckClient()
-        vehicle_mapper = VehicleModelMapper(llm_client, market_check_client)
 
         start_time_vehicle_mapping = datetime.now()
         mapped_vehicles = vehicle_mapper.map_llm_suggested_vehicle_model_to_canonical_vehicle_model(
@@ -80,13 +78,13 @@ async def main():
 
         # Step 5: Retrieve listings from MarketCheck
         logger.info("🔎 Searching for available listings...")
-        listing_retriever = VehicleListingRetriever(market_check_client)
+
 
         start_time_vehicle_listing_retrieval = datetime.now()
         tasks = []
         for vehicle_info in mapped_vehicles:
             task = asyncio.wait_for(asyncio.create_task(asyncio.to_thread(
-                listing_retriever.retrieve_vehicle_search_listings,
+                vehicle_sales_retriever.retrieve_vehicle_search_listings,
                 vehicle_info,
                 search_params.zip_code,
                 search_params.search_radius_miles,

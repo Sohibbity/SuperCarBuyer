@@ -12,6 +12,7 @@ Current Limitations (Proof of Concept):
 import logging
 from datetime import datetime
 
+from ClientFactory import ClientFactory
 from Enums.Enums import LLMMessageRole
 from VehicleRecommender import LlmClientWrapper
 from VehicleRecommender.Config.PromptConstants import VEHICLE_BASE_PROMPT_PATH
@@ -29,8 +30,8 @@ class VehicleSuggester:
     parseable outputs, there is still a small chance the LLM output is incorrect.
     To minimize parsing issues, including a special decorator to retry for malformed JSON outputs.
     """
-    def __init__(self, llm_client_wrapper: LlmClientWrapper):
-        self.llm_client_wrapper = llm_client_wrapper
+    def __init__(self, client_factory: ClientFactory):
+        self.client_factory = client_factory
         self.base_prompt = load_prompt(VEHICLE_BASE_PROMPT_PATH)
 
 
@@ -39,10 +40,9 @@ class VehicleSuggester:
         logger.info("Starting API Call" f"[{datetime.now()}]")
         # TODO: Wrap chat.completions.create in readable function with enums
         # TODO: Filter to only recommend NEW vehicles for current model year
-
         try:
-            response = self.llm_client_wrapper.client.chat.completions.create(
-                model=self.llm_client_wrapper.model_name,
+            response = self.client_factory.llm_client_wrapper.client.chat.completions.create(
+                model=self.client_factory.llm_client_wrapper.model_name,
                 messages=[
                     {
                         "role": LLMMessageRole.SYSTEM.value,
@@ -53,7 +53,7 @@ class VehicleSuggester:
                         "content": user_request
                     }
                 ],
-                max_tokens= 700,
+                max_tokens=700,
                 response_format=VehicleInfo.response_schema(),
                 stream=False
             )
