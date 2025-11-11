@@ -1,14 +1,13 @@
-from models.BuildInfo import BuildInfo
-from models.DealerInfo import DealerInfo
-from models.VehicleListing import VehicleListing
+import logging
+
+from Models.BuildInfo import BuildInfo
+from Models.DealerInfo import DealerInfo
+from Models.VehicleListing import VehicleListing
+
+logger = logging.getLogger(__name__)
 
 
-from models.BuildInfo import BuildInfo
-from models.DealerInfo import DealerInfo
-from models.VehicleListing import VehicleListing
-
-
-class TestParser:
+class VehicleSalesListingParser:
     def flatten_all_marketcheck_results(self, data: dict) -> list[VehicleListing]:
         all_vehicles_listings = []
         failed_count = 0
@@ -22,11 +21,11 @@ class TestParser:
                 except Exception as e:
                     failed_count += 1
                     listing_id = listing.get("id", "UNKNOWN_ID")
-                    print(f"❌ Failed to parse listing for {make} {model} (ID: {listing_id}): {e}")
+                    logger.error(f"❌ Failed to parse listing for {make} {model} (ID: {listing_id}): {e}")
 
-        print(f"\n✅ Total listings input: {total_input}")
-        print(f"✅ Successfully parsed listings: {len(all_vehicles_listings)}")
-        print(f"⚠️ Listings dropped due to exception: {failed_count}\n")
+        logger.info(f"\n✅ Total listings input: {total_input}")
+        logger.info(f"✅ Successfully parsed listings: {len(all_vehicles_listings)}")
+        logger.info(f"⚠️ Listings dropped due to exception: {failed_count}\n")
 
         return all_vehicles_listings
 
