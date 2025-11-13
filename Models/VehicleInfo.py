@@ -33,7 +33,7 @@ class VehicleInfo(BaseModel):
     estimated_price: float
     # TODO Description should NOT be included at the initial search since vehicle Models are subject to change after the mapper call
     description: str
-    actual_model: Optional[str] = None
+    canonical_vehicle_model: Optional[str] = None
 
     class Config:
         frozen = False  # Makes it immutable (like @dataclass(frozen=True)) set to false until we introduce threading & deep copies

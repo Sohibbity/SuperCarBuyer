@@ -12,7 +12,7 @@ import os
 
 import requests
 
-from VehicleDataProvider.DataProviderConstants import AUTOCOMPLETE_ENDPOINT, VEHICLE_LISTING_ENDPOINT, PARAM_MAKE, \
+from Config.Constants import AUTOCOMPLETE_ENDPOINT, VEHICLE_LISTING_ENDPOINT, PARAM_MAKE, \
     PARAM_MODEL, PARAM_ZIP, PARAM_RADIUS, PARAM_START, PARAM_ROWS, PARAM_FIELD, PARAM_INPUT, PARAM_API_KEY, PARAM_YEAR
 from Models import VehicleInfo
 
@@ -44,7 +44,7 @@ class MarketCheckClient:
         """
         search_params = {
             PARAM_MAKE: vehicle_info.make,
-            PARAM_MODEL: vehicle_info.actual_model,
+            PARAM_MODEL: vehicle_info.canonical_vehicle_model,
             PARAM_ZIP: zip_code,
             PARAM_RADIUS: radius_miles,
             PARAM_START: 0,

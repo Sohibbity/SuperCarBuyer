@@ -20,12 +20,29 @@ You tell it what you're looking for (vague is fine, specific is better). It:
 
 This system gets it. You describe what matters to you—budget, size, use case, vibe—and it handles the rest.
 
-## How to Use It
+### Prerequisites
+This package requires the [VehicleIndexBuilder](https://github.com/Sohibbity/VehicleIndexBuilder) 
+as a dependency to prevent LLM hallucinations on vehicle model suggestions.
 
+### Setup Instructions
+
+1. **Install VehicleIndexBuilder dependency:**
 ```bash
-python main.py
+   git clone https://github.com/Sohibbity/VehicleIndexBuilder
+   cd VehicleIndexBuilder
 ```
 
+2. **Follow the VehicleIndexBuilder setup:**
+   - Refer to the [VehicleIndexBuilder README](https://github.com/Sohibbity/VehicleIndexBuilder/blob/main/README.md) for detailed instructions
+   - This will create a local Docker container hosting an OpenSearch node. 
+
+3. **Why this dependency is needed:**
+   - Provides fuzzy matching capabilities for vehicle make/model verification
+   - Validates LLM-suggested vehicle models against a canonical database
+   - Fixes any hallucinated models output from LLM (i.e 'F-250 Super Duty' -> canonical model name: 'F-250 Super Duty' )
+4. SetUp API keys for MarketCheck Client and any OPEN-AI compatible LLM inference provider (see env.example)
+
+    
 Then answer three simple questions:
 
 1. **What type of car are you looking for?**

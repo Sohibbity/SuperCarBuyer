@@ -14,8 +14,7 @@ from datetime import datetime
 
 from ClientFactory import ClientFactory
 from Enums.Enums import LLMMessageRole
-from VehicleRecommender import LlmClientWrapper
-from VehicleRecommender.Config.PromptConstants import VEHICLE_BASE_PROMPT_PATH
+from Config.PromptConstants import VEHICLE_BASE_PROMPT_PATH
 from Models.VehicleInfo import VehicleInfo
 from Utils.Helpers import load_prompt, llm_retry_on_parse_error
 
@@ -38,8 +37,7 @@ class VehicleSuggester:
     @llm_retry_on_parse_error(max_retries=3, return_type="string")
     def call_llm_for_vehicle_recommendations(self, user_request: str) -> str:
         logger.info("Starting API Call" f"[{datetime.now()}]")
-        # TODO: Wrap chat.completions.create in readable function with enums
-        # TODO: Filter to only recommend NEW vehicles for current model year
+        # TODO: INCLUDE RAILGAURDS! Previously user request was static, but now prompt injection poses risk in actual prod env
         try:
             response = self.client_factory.llm_client_wrapper.client.chat.completions.create(
                 model=self.client_factory.llm_client_wrapper.model_name,

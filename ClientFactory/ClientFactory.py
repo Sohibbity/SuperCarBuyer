@@ -4,6 +4,9 @@ from functools import cached_property
 from dotenv import load_dotenv
 import os
 
+from opensearchpy import OpenSearch
+
+from Config.Constants import OPENSEARCH_HOST_NAME, OPEN_SEARCH_DEFAULT_PORT
 from VehicleDataProvider.MarketCheckClient import MarketCheckClient
 from VehicleRecommender.LlmClientWrapper import LlmClientWrapper
 
@@ -28,5 +31,15 @@ class ClientFactory:
     @cached_property
     def market_check_client(self):
         return MarketCheckClient()
+
+    @cached_property
+    def open_search_client(self):
+        print(f"opensearch client init time {datetime.now()}")
+        return OpenSearch(
+            hosts=[{'host': OPENSEARCH_HOST_NAME, 'port': OPEN_SEARCH_DEFAULT_PORT}],
+            use_ssl=False
+        )
+
+
 
 

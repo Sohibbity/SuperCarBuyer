@@ -18,10 +18,8 @@ from ClientFactory.ClientFactory import ClientFactory
 from Models.VehicleSalesListingParser import VehicleSalesListingParser
 from UserInputHandler import UserInputHandler
 from Utils.Helpers import log_stage
-from VehicleRecommender.VehicleSuggester import VehicleSuggester
-from VehicleRecommender.LlmClientWrapper import LlmClientWrapper
 from VehicleRecommender.VehicleModelMapper import VehicleModelMapper
-from VehicleDataProvider.MarketCheckClient import MarketCheckClient
+from VehicleRecommender.VehicleSuggester import VehicleSuggester
 
 from Models.VehicleInfo import VehicleInfo
 from Utils.LoggingConfig import configure_logging
@@ -47,7 +45,7 @@ async def main():
 
         vehicle_suggester = VehicleSuggester(client_factory = client_factory)
         vehicle_sales_retriever = VehicleListingRetriever(client_factory = client_factory)
-        vehicle_mapper = VehicleModelMapper(client_factory = client_factory)
+        canonical_vehicle_model_mapper = VehicleModelMapper(client_factory = client_factory)
 
         # Step 3: Get vehicle recommendations from LLM
         logger.info("🤖 Generating vehicle recommendations...")
@@ -67,10 +65,25 @@ async def main():
         logger.info("🔍 Validating models against inventory...")
 
         start_time_vehicle_mapping = datetime.now()
-        mapped_vehicles = vehicle_mapper.map_llm_suggested_vehicle_model_to_canonical_vehicle_model(
-            vehicle_recommendations
-        )
-        log_stage("LLM Vehicle Mapping", start_time=start_time_vehicle_mapping)
+
+        # Async Mapper Implementation has little to no impact for local development
+        # As OpenSearch runs on local Docker container
+        # But is necessary to minimize latency when deployed elsewhere
+        map_vehicle_tasks = []
+
+        for vehicle_info in vehicle_recommendations:
+            task = asyncio.wait_for(asyncio.create_task(
+                asyncio.to_thread(canonical_vehicle_model_mapper.map_llm_suggested_model_to_canonical_model,
+                                  vehicle_info,
+                                  )
+            ),.75)
+            map_vehicle_tasks.append(task)
+
+        mapped_vehicles = await asyncio.gather(*map_vehicle_tasks)
+
+        log_stage("OpenSearch Vehicle Mapping", start_time=start_time_vehicle_mapping)
+        for updated_vehicle in mapped_vehicles:
+            print(updated_vehicle)
 
         if not mapped_vehicles:
             logger.warning("Failed to map any vehicles")
@@ -81,7 +94,7 @@ async def main():
 
 
         start_time_vehicle_listing_retrieval = datetime.now()
-        tasks = []
+        sales_retriever_tasks = []
         for vehicle_info in mapped_vehicles:
             task = asyncio.wait_for(asyncio.create_task(asyncio.to_thread(
                 vehicle_sales_retriever.retrieve_vehicle_search_listings,
@@ -89,13 +102,13 @@ async def main():
                 search_params.zip_code,
                 search_params.search_radius_miles,
             )
-            ), .5)
-            tasks.append(task)
+            ), 1)
+            sales_retriever_tasks.append(task)
 
         try:
-            results = await asyncio.gather(*tasks)
+            results = await asyncio.gather(*sales_retriever_tasks)
             all_listings = {
-                (vehicle.make, vehicle.actual_model): result
+                (vehicle.make, vehicle.canonical_vehicle_model): result
                 for vehicle, result in zip(mapped_vehicles, results)
             }
         except asyncio.TimeoutError:
