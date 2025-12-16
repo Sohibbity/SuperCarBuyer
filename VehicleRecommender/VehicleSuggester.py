@@ -29,18 +29,17 @@ class VehicleSuggester:
     parseable outputs, there is still a small chance the LLM output is incorrect.
     To minimize parsing issues, including a special decorator to retry for malformed JSON outputs.
     """
-    def __init__(self, client_factory: ClientFactory):
-        self.client_factory = client_factory
-        self.base_prompt = load_prompt(VEHICLE_BASE_PROMPT_PATH)
 
+    def __init__(self, client_factory: ClientFactory):
+        self.client = client_factory.create_llm_client()  # Store it once
+        self.base_prompt = load_prompt(VEHICLE_BASE_PROMPT_PATH)
 
     @llm_retry_on_parse_error(max_retries=3, return_type="string")
     def call_llm_for_vehicle_recommendations(self, user_request: str) -> str:
-        logger.info("Starting API Call" f"[{datetime.now()}]")
-        # TODO: INCLUDE RAILGAURDS! Previously user request was static, but now prompt injection poses risk in actual prod env
+        logger.info(f"Starting API Call[{datetime.now()}]")
+
         try:
-            response = self.client_factory.llm_client_wrapper.client.chat.completions.create(
-                model=self.client_factory.llm_client_wrapper.model_name,
+            response = self.client.chat_completions_create(
                 messages=[
                     {
                         "role": LLMMessageRole.SYSTEM.value,
@@ -53,12 +52,10 @@ class VehicleSuggester:
                 ],
                 max_tokens=700,
                 response_format=VehicleInfo.response_schema(),
-                stream=False
             )
-            logger.info("Ending API Call" f"[{datetime.now()}]")
+            logger.info(f"Ending API Call[{datetime.now()}]")
             return response.choices[0].message.content
+
         except Exception as e:
-            # TODO: Update more specific exception handling (JSONDecodeError, APIError, etc.)
-            end_time = datetime.now()
-            logger.error(f" LLM API call failed: {e} | total time elapsed: {end_time - datetime.now()}")
+            logger.error(f"LLM API call failed: {e}")
             return ''
